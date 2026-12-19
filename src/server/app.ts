@@ -84,6 +84,10 @@ export interface BridgeServerOptions {
 }
 
 function extractRequestToken(c: Context): string | undefined {
+  const bridgeHeader = c.req.header('x-bridge-token')
+  if (bridgeHeader && bridgeHeader.trim().length > 0) {
+    return bridgeHeader.trim()
+  }
   const authHeader = c.req.header('authorization')
   if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
     const candidate = authHeader.slice(7).trim()
@@ -393,12 +397,9 @@ export function createBridgeApp(options: BridgeServerOptions): Hono {
       const data = await readFile(fileToServe)
       const ext = path.extname(fileToServe).toLowerCase()
       const contentType = MIME_BY_EXT[ext] ?? 'application/octet-stream'
-      return new Response(data, {
-        status: 200,
-        headers: {
-          'content-type': contentType,
-          'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
-        },
+      return c.body(new Uint8Array(data), 200, {
+        'content-type': contentType,
+        'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
       })
     } catch (readError) {
       void readError

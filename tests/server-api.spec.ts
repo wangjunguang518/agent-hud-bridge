@@ -33,11 +33,21 @@ describe('Bridge HTTP/SSE API', () => {
     return { app, bus, demo, auth }
   }
 
-  it('rejects unauthenticated /api/* requests with 401', async () => {
+  it('rejects unauthenticated /api/* requests with 401 and sets auth cookie on /?token=...', async () => {
     const { app, demo } = setup()
     try {
       const res = await app.request('/api/sessions')
       expect(res.status).toBe(401)
+
+      const headerRes = await app.request('/api/sessions', {
+        headers: { 'x-bridge-token': TOKEN },
+      })
+      expect(headerRes.status).toBe(200)
+
+      const htmlRes = await app.request(`/?token=${TOKEN}`)
+      expect(htmlRes.status).toBe(200)
+      const setCookieHeader = htmlRes.headers.get('set-cookie') ?? ''
+      expect(setCookieHeader).toContain(`hud_bridge_token=${TOKEN}`)
     } finally {
       await demo.dispose()
     }

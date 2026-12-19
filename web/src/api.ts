@@ -20,7 +20,7 @@ function getQueryToken(): string | null {
 
 function authHeaders(): HeadersInit {
   const token = getQueryToken()
-  return token ? { authorization: `Bearer ${token}` } : {}
+  return token ? { 'x-bridge-token': token } : {}
 }
 
 async function postJson<T>(url: string, body: unknown): Promise<T> {
